@@ -47,9 +47,9 @@ public class BatchConfig {
                 // .resource(new FileSystemResource(csvFilePath))
                 .delimited()
                 .names(new String[]{ // Nomes das colunas no seu CSV
-                        "id_cliente", "nome_cliente", "cpf_cliente", "rg_cliente", "data_nascimento_cliente",
-                        "data_atualizacao", "ativo",
-                        "agencia_conta", "numero_conta", "tipo_conta", "saldo_conta"
+                        "idCliente", "nomeCliente", "cpfCliente", "rgCliente", "dataNascimentoCliente",
+                        "dataAtualizacao", "ativo",
+                        "agenciaConta", "numeroConta", "tipoConta", "saldoConta"
                 })
                 .fieldSetMapper(new BeanWrapperFieldSetMapper<ClienteContaDTO>() {{
                     setTargetType(ClienteContaDTO.class);

@@ -14,7 +14,7 @@
     <description>Projeto Spring Batch para Banco</description>
 
     <properties>
-        <java.version>11</java.version>
+        <java.version>17</java.version>
     </properties>
 
     <dependencies>

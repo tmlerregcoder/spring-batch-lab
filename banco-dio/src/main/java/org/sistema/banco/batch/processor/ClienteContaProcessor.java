@@ -14,19 +14,19 @@ public class ClienteContaProcessor implements ItemProcessor<ClienteContaDTO, Cli
     @Override
     public Cliente process(ClienteContaDTO item) throws Exception {
         Cliente cliente = new Cliente();
-        cliente.setIdClienteOrigem(item.getId_cliente());
-        cliente.setNome(item.getNome_cliente());
-        cliente.setCpf(item.getCpf_cliente());
-        cliente.setRg(item.getRg_cliente());
-        cliente.setDataNascimento(item.getData_nascimento_cliente());
-        cliente.setDataAtualizacao(item.getData_atualizacao());
+        cliente.setIdClienteOrigem(item.getIdCliente());
+        cliente.setNome(item.getNomeCliente());
+        cliente.setCpf(item.getCpfCliente());
+        cliente.setRg(item.getRgCliente());
+        cliente.setDataNascimento(item.getDataNascimentoCliente());
+        cliente.setDataAtualizacao(item.getDataAtualizacao());
         cliente.setAtivo(Optional.ofNullable(item.getAtivo()).orElse(false));
 
         Conta conta = new Conta();
-        conta.setAgencia(item.getAgencia_conta());
-        conta.setNumero(item.getNumero_conta());
-        conta.setTipo(item.getTipo_conta());
-        conta.setSaldo(Optional.ofNullable(item.getSaldo_conta()).orElse(BigDecimal.ZERO));
+        conta.setAgencia(item.getAgenciaConta());
+        conta.setNumero(item.getNumeroConta());
+        conta.setTipo(item.getTipoConta());
+        conta.setSaldo(Optional.ofNullable(item.getSaldoConta()).orElse(BigDecimal.ZERO));
         conta.setCliente(cliente);
 
         // A lista 'contas' já é inicializada em Cliente.java
