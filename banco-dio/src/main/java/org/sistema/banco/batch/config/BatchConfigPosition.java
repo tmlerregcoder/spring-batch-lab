@@ -5,44 +5,30 @@ import org.sistema.banco.batch.converter.StringToLocaleDateConverter;
 import org.sistema.banco.batch.model.Cliente;
 import org.sistema.banco.batch.model.ClienteContaDTO;
 import org.sistema.banco.batch.processor.ClienteContaProcessor;
-import org.sistema.banco.batch.repository.ClienteRepository;
 import org.sistema.banco.batch.writer.ClienteWriterComRepository;
-import org.sistema.banco.batch.writer.ClienteWriterEM; // Importar o writer que você está usando (EM ou Repository)
-// import org.sistema.banco.batch.writer.ClienteWriterRepository; // Se optar pelo writer com Repository
-
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.Step;
-import org.springframework.batch.core.configuration.annotation.EnableBatchProcessing;
 import org.springframework.batch.core.configuration.annotation.JobBuilderFactory;
 import org.springframework.batch.core.configuration.annotation.StepBuilderFactory;
 import org.springframework.batch.item.file.FlatFileItemReader;
 import org.springframework.batch.item.file.builder.FlatFileItemReaderBuilder;
 import org.springframework.batch.item.file.mapping.BeanWrapperFieldSetMapper;
+import org.springframework.batch.item.file.mapping.FieldSetMapper;
 import org.springframework.batch.item.file.transform.Range;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.support.DefaultConversionService;
 import org.springframework.core.io.ClassPathResource;
 
-import javax.persistence.EntityManagerFactory; // Necessário se ClienteWriterEM for usado
-
 @Configuration
-@EnableBatchProcessing
 public class BatchConfigPosition {
 
     private final JobBuilderFactory jobBuilderFactory;
     private final StepBuilderFactory stepBuilderFactory;
-    private final EntityManagerFactory entityManagerFactory; // Apenas se usar ClienteWriterEM
-    private final ClienteRepository clienteRepository;
 
-    @Autowired
-    public BatchConfigPosition(JobBuilderFactory jobBuilderFactory, StepBuilderFactory stepBuilderFactory,
-                               EntityManagerFactory entityManagerFactory, ClienteRepository clienteRepository) {
+    public BatchConfigPosition(JobBuilderFactory jobBuilderFactory, StepBuilderFactory stepBuilderFactory) {
         this.jobBuilderFactory = jobBuilderFactory;
         this.stepBuilderFactory = stepBuilderFactory;
-        this.entityManagerFactory = entityManagerFactory; // Apenas se usar ClienteWriterEM
-        this.clienteRepository = clienteRepository; // Apenas se usar ClienteWriterRepository
     }
 
     @Bean
@@ -51,7 +37,7 @@ public class BatchConfigPosition {
                 .name("clienteContaPositionalItemReader")
                 .resource(new ClassPathResource("data/clientes_contas_fixed.csv"))
                 .fixedLength()
-                .columns(new Range[]{
+                .columns(
                         new Range(1, 10),
                         new Range(11, 60),
                         new Range(61, 75),
@@ -63,44 +49,30 @@ public class BatchConfigPosition {
                         new Range(131, 140),
                         new Range(141, 160),
                         new Range(161, 175)
-                })
+                )
                 .names("idCliente", "nomeCliente", "cpfCliente", "rgCliente", "dataNascimentoCliente",
                         "dataAtualizacao", "ativo",
                         "agenciaConta", "numeroConta", "tipoConta", "saldoConta")
-                .fieldSetMapper(new BeanWrapperFieldSetMapper<ClienteContaDTO>() {{
-                    setTargetType(ClienteContaDTO.class);
-                    DefaultConversionService conversionService = new DefaultConversionService();
-                    conversionService.addConverter(new StringToLocaleDateConverter());
-                    conversionService.addConverter(new StringToLocalDateTimeConverter());
-                    this.setConversionService(conversionService);
-                }})
+                .fieldSetMapper(clienteContaFieldSetMapper())
                 .linesToSkip(1)
                 .build();
     }
 
-    // Processor e Writer já existem como beans em outras configurações,
-    // mas podem ser referenciados aqui. Se você precisar de instâncias dedicadas
-    // para esta configuração, elas precisariam ser definidas aqui ou importadas via @Import.
-    // No entanto, para reutilização, podemos simplesmente injetá-los se eles forem @Component.
+    private FieldSetMapper<ClienteContaDTO> clienteContaFieldSetMapper() {
+        BeanWrapperFieldSetMapper<ClienteContaDTO> mapper = new BeanWrapperFieldSetMapper<>();
+        mapper.setTargetType(ClienteContaDTO.class);
 
-    // Já temos um processor (ClienteContaProcessor) que é um @Component,
-    // então o Spring pode injetá-lo.
-    // @Bean
-    // public ClienteContaProcessor processor() {
-    //     return new ClienteContaProcessor();
-    // }
-
-    // Já temos um writer (ClienteWriterEM ou ClienteWriterRepository) que é um @Component,
-    // então o Spring pode injetá-lo.
-    // @Bean
-    // public ClienteWriterEM writer() { // Ou ClienteWriterRepository
-    //     return new ClienteWriterEM(entityManagerFactory); // Ou new ClienteWriterRepository(clienteRepository)
-    // }
+        DefaultConversionService conversionService = new DefaultConversionService();
+        conversionService.addConverter(new StringToLocaleDateConverter());
+        conversionService.addConverter(new StringToLocalDateTimeConverter());
+        mapper.setConversionService(conversionService);
+        return mapper;
+    }
 
     @Bean
     public Step importClientesContasPositionalStep(FlatFileItemReader<ClienteContaDTO> positionalReader,
-                                                   ClienteContaProcessor processor, // Injeta o processor existente
-                                                   ClienteWriterComRepository writer) { // Injeta o writer existente (ajuste o tipo se usar ClienteWriterRepository)
+                                                   ClienteContaProcessor processor,
+                                                   ClienteWriterComRepository writer) {
         return stepBuilderFactory.get("importClientesContasPositionalStep")
                 .<ClienteContaDTO, Cliente>chunk(500)
                 .reader(positionalReader)

@@ -6,13 +6,10 @@ import org.sistema.banco.batch.model.Conta;
 import org.springframework.batch.item.ItemProcessor;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
-import java.util.Optional;
-
 @Component
 public class ClienteContaProcessor implements ItemProcessor<ClienteContaDTO, Cliente> {
     @Override
-    public Cliente process(ClienteContaDTO item) throws Exception {
+    public Cliente process(ClienteContaDTO item) {
         Cliente cliente = new Cliente();
         cliente.setIdClienteOrigem(item.getIdCliente());
         cliente.setNome(item.getNomeCliente());
@@ -20,13 +17,13 @@ public class ClienteContaProcessor implements ItemProcessor<ClienteContaDTO, Cli
         cliente.setRg(item.getRgCliente());
         cliente.setDataNascimento(item.getDataNascimentoCliente());
         cliente.setDataAtualizacao(item.getDataAtualizacao());
-        cliente.setAtivo(Optional.ofNullable(item.getAtivo()).orElse(false));
+        cliente.setAtivo(Boolean.TRUE.equals(item.getAtivo()));
 
         Conta conta = new Conta();
         conta.setAgencia(item.getAgenciaConta());
         conta.setNumero(item.getNumeroConta());
         conta.setTipo(item.getTipoConta());
-        conta.setSaldo(Optional.ofNullable(item.getSaldoConta()).orElse(BigDecimal.ZERO));
+        conta.setSaldo(item.getSaldoContaOrZero());
         conta.setCliente(cliente);
 
         // A lista 'contas' já é inicializada em Cliente.java

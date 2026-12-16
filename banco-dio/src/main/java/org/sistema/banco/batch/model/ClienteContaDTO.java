@@ -24,4 +24,8 @@ public class ClienteContaDTO {
     private String numeroConta;
     private String tipoConta;
     private BigDecimal saldoConta;
+
+    public BigDecimal getSaldoContaOrZero() {
+        return saldoConta == null ? BigDecimal.ZERO : saldoConta;
+    }
 }

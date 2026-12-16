@@ -1,21 +1,19 @@
 package org.sistema.banco.batch;
 
 import lombok.AllArgsConstructor;
-import lombok.extern.log4j.Log4j;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.JobExecution;
-import org.springframework.batch.core.JobParameter;
+import org.springframework.batch.core.JobExecutionException;
 import org.springframework.batch.core.JobParameters;
+import org.springframework.batch.core.JobParametersBuilder;
 import org.springframework.batch.core.configuration.annotation.EnableBatchProcessing;
 import org.springframework.batch.core.launch.JobLauncher;
+import org.springframework.beans.BeansException;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ApplicationContext;
-
-import java.util.HashMap;
-import java.util.Map;
 
 @Log4j2
 @SpringBootApplication
@@ -27,7 +25,7 @@ public class ProjetoBancoBatchApplication implements CommandLineRunner {
     private final ApplicationContext applicationContext;
 
     public static void main(String[] args) {
-        System.exit(SpringApplication.exit(SpringApplication.run(ProjetoBancoBatchApplication.class, args)));
+        SpringApplication.run(ProjetoBancoBatchApplication.class, args);
     }
 
     @Override
@@ -38,31 +36,21 @@ public class ProjetoBancoBatchApplication implements CommandLineRunner {
         }
         String jobName = args[0];
         try {
-            Job job = (Job) applicationContext.getBean(jobName);
+            Job job = applicationContext.getBean(jobName, Job.class);
             log.info("Executando o job: {}", jobName);
-            JobExecution jobExecution = executarJob(job);
+            JobParameters parameters = new JobParametersBuilder()
+                    .addLong("time", System.currentTimeMillis())
+                    .toJobParameters();
+            JobExecution jobExecution = jobLauncher.run(job, parameters);
 
-            log.info("JobExecution: {}", jobExecution.getStatus());
-            while (jobExecution.isRunning()) {
-                log.info("Job em execução...");
-                Thread.sleep(5000);
+            if (log.isInfoEnabled()) {
+                log.info("JobExecution: {}", jobExecution.getStatus());
             }
-            log.info("Job finalizado com status: {}", jobExecution.getStatus());
-
-        } catch (Exception e) {
-            log.error("Erro ao executar o job: {}", jobName, e);
-        }
-    }
-
-    private JobExecution executarJob(Job job) {
-        try {
-            Map<String, JobParameter> maps = new HashMap<>();
-            maps.put("time", new JobParameter(System.currentTimeMillis()));
-
-            JobParameters parameters = new JobParameters(maps);
-            return jobLauncher.run(job, parameters);
-        } catch (Exception e) {
-            throw new RuntimeException("Erro ao executar o job: " + job.getName(), e);
+            if (log.isInfoEnabled()) {
+                log.info("Job finalizado com status: {}", jobExecution.getStatus());
+            }
+        } catch (BeansException | JobExecutionException exception) {
+            throw new IllegalStateException("Erro ao executar o job: " + jobName, exception);
         }
     }
 }
